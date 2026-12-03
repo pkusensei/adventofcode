@@ -1,12 +1,12 @@
 [workspace]
 
-members = ["d01", "d02",
+members = ["d01", "d02", "d03",
     "utils",
 ]
 resolver = "2"
 
 [workspace.dependencies]
 itertools = "^0.15"
-# fxhash = "^0.2"
+fxhash = "^0.2"
 # num-complex = "^0.4"
 # regex = "^1"

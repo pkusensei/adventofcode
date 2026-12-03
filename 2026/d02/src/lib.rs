@@ -13,6 +13,7 @@ pub fn p1(s: &str) -> i64 {
     res
 }
 
+// 6 * s.len() - 5
 pub fn p2(s: &str) -> i64 {
     let mut freq = [0; 6];
     freq[0] = 1; // start with 'r'
