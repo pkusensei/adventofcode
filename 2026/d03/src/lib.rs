@@ -2,13 +2,7 @@ use fxhash::FxHashSet;
 use utils::parse_with_lens;
 
 pub fn p1(s: &str) -> i32 {
-    let ([n, _], it) = parse_with_lens(s, &|x| x);
-    let mut set = FxHashSet::default();
-    for ([r, c], b) in it {
-        if b == b'#' {
-            set.insert([r, c]);
-        }
-    }
+    let (n, set) = build(s);
     let mut res = 0;
     for &[r, c] in set.iter() {
         for down in 1 + r..n {
@@ -25,13 +19,7 @@ pub fn p1(s: &str) -> i32 {
 }
 
 pub fn p2(s: &str) -> i32 {
-    let (_, it) = parse_with_lens(s, &|x| x);
-    let mut set = FxHashSet::default();
-    for ([r, c], b) in it {
-        if b == b'#' {
-            set.insert([r as i32, c as i32]);
-        }
-    }
+    let (_, set) = build(s);
     let mut res = 0;
     for &[r, c] in set.iter() {
         for &[right_r, right_c] in set.iter() {
@@ -47,6 +35,17 @@ pub fn p2(s: &str) -> i32 {
         }
     }
     res
+}
+
+fn build(s: &str) -> (usize, FxHashSet<[usize; 2]>) {
+    let ([n, _], it) = parse_with_lens(s, &|x| x);
+    let mut set = FxHashSet::default();
+    for ([r, c], b) in it {
+        if b == b'#' {
+            set.insert([r, c]);
+        }
+    }
+    (n, set)
 }
 
 #[cfg(test)]
