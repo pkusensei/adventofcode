@@ -33,7 +33,7 @@ fn dfs2(s: &[&str], curr: u64, set: &mut FxHashSet<u64>) {
 }
 
 fn f(curr: u64, op: &str) -> u64 {
-    let val = match op {
+    match op {
         op if let Ok(v) = op.parse::<u64>() => 10 * curr + v,
         op if let Some(v) = op.strip_prefix('*') => curr * v.parse::<u64>().unwrap(),
         op if let Some(v) = op.strip_prefix('/') => curr / v.parse::<u64>().unwrap(),
@@ -47,18 +47,19 @@ fn f(curr: u64, op: &str) -> u64 {
             String::from_utf8(s).unwrap().parse().unwrap()
         }
         "oct" => {
-            let mut ds = vec![];
+            let mut val = 0;
+            let mut pow = 1;
             let mut x = curr;
             while x > 0 {
-                ds.push(x % 8);
+                val += (x % 8) * pow;
                 x /= 8;
+                pow *= 10;
             }
-            ds.iter().rev().fold(0, |acc, v| acc * 10 + v)
+            val
         }
         "bksp" => curr / 10,
         _ => unreachable!(),
-    };
-    val
+    }
 }
 
 fn parse(s: &str) -> impl Iterator<Item = &str> {

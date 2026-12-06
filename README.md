@@ -234,3 +234,7 @@ Tried to use `z3` too, but it seems broken on Windows, ironically as an MS proje
 ### 1202
 
 Wasn't expecting to see backtrack this early. Might have been overkill.
+
+### 1206
+
+From BFS whole graph to BFS edges. And matrix stuff.
