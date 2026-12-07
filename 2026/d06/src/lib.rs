@@ -1,7 +1,6 @@
 use std::collections::VecDeque;
 
-use fxhash::{FxHashMap, FxHashSet};
-use itertools::Itertools;
+use fxhash::FxHashMap;
 
 pub fn solve(s: &str, input: bool) -> [i32; 3] {
     let coords = if input {
@@ -11,14 +10,14 @@ pub fn solve(s: &str, input: bool) -> [i32; 3] {
     };
     let x = if input { 2026 } else { 7 };
 
-    let (adj, degs) = parse(s);
-    let corners = degs
+    let adj = parse(s);
+    let corner = adj
         .iter()
-        .filter_map(|(&node, &d)| if d == 2 { Some(node) } else { None })
-        .collect_vec();
+        .find_map(|(&node, nei)| if nei.len() == 2 { Some(node) } else { None })
+        .unwrap();
     let n = adj.len();
     let len = n.isqrt();
-    let (grid, map) = build(&adj, corners[0]);
+    let (grid, map) = build(&adj, corner);
 
     let mut grid_coords = [1, 2, 3, x].map(|i| map[&i].map(|v| v as i32));
     let c_delta = find_delta(&coords);
@@ -44,7 +43,7 @@ fn find_delta(coords: &[[i32; 2]]) -> [[i32; 2]; 3] {
 }
 
 fn build(
-    adj: &FxHashMap<i32, FxHashSet<i32>>,
+    adj: &FxHashMap<i32, Vec<i32>>,
     start: i32,
 ) -> (Vec<Vec<i32>>, FxHashMap<i32, [usize; 2]>) {
     let n = adj.len();
@@ -83,26 +82,19 @@ fn build(
     (grid, map)
 }
 
-fn parse(s: &str) -> (FxHashMap<i32, FxHashSet<i32>>, FxHashMap<i32, u32>) {
+fn parse(s: &str) -> FxHashMap<i32, Vec<i32>> {
     let mut adj = FxHashMap::default();
-    let mut degs = FxHashMap::default();
     for s in s.lines() {
         let Some((left, right)) = s.trim().split_once('-') else {
             continue;
         };
         let left = left.parse().unwrap();
         for right in right.split(',').map(|v| v.parse().unwrap()) {
-            adj.entry(left)
-                .or_insert(FxHashSet::default())
-                .insert(right);
-            adj.entry(right)
-                .or_insert(FxHashSet::default())
-                .insert(left);
-            *degs.entry(left).or_insert(0) += 1;
-            *degs.entry(right).or_insert(0) += 1;
+            adj.entry(left).or_insert(vec![]).push(right);
+            adj.entry(right).or_insert(vec![]).push(left);
         }
     }
-    (adj, degs)
+    adj
 }
 
 #[cfg(test)]

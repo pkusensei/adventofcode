@@ -238,3 +238,9 @@ Wasn't expecting to see backtrack this early. Might have been overkill.
 ### 1206
 
 From BFS whole graph to BFS edges. And matrix stuff.
+
+### 1207
+
+Gave up and used z3, which is equally pita to use. The documentation is meager, API is elusive, and it had to link against system package (thanks apt).
+But at least this time z3 worked.
+Also removed my over-engineered topological sort for simpler dfs. And why is z3 so string heavy anyway?

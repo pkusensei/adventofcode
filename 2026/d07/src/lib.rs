@@ -1,111 +1,101 @@
-use std::collections::VecDeque;
-
 use fxhash::FxHashMap;
 use itertools::Itertools;
+use z3::{Solver, ast::Int};
 
 pub fn p1(s: &str) -> [i32; 2] {
-    let (nodes, mut degs, adj, ids) = parse(s);
-    let n = nodes.len();
-    let mut coords = vec![[0; 2]; n];
-    let mut queue: VecDeque<_> = degs
-        .iter()
-        .enumerate()
-        .filter_map(|(i, &d)| if d == 0 { Some(i) } else { None })
-        .collect();
-    while let Some(node) = queue.pop_front() {
-        match nodes[node] {
-            Node::At(_, c) => {
-                coords[node] = c;
+    let rules: FxHashMap<_, _> = parse(s).collect();
+    dfs("SHOVEL", &rules, &mut FxHashMap::default())
+}
+
+pub fn p2(s: &str) -> [i64; 2] {
+    let [x, y] = [0, 1].map(|i| z3_solve(s, i));
+    [x, y]
+}
+
+fn z3_solve(s: &str, idx: usize) -> i64 {
+    let solver = Solver::new();
+    let mut asts = vec![];
+    let mut ids = FxHashMap::default();
+    for (node, r) in parse(s) {
+        match r {
+            Rule::At(c) => {
+                let i = find(&mut asts, &mut ids, node);
+                solver.assert(asts[i].eq(c[idx]));
             }
-            Node::From(_, [dx, dy], from) => {
-                let x = coords[from][0] + dx;
-                let y = coords[from][1] + dy;
-                coords[node] = [x, y];
+            Rule::From(d, other) => {
+                let node = find(&mut asts, &mut ids, node);
+                let other = find(&mut asts, &mut ids, other);
+                solver.assert(asts[node].eq(&asts[other] + d[idx]));
             }
-            Node::Between(_, [a, b]) => {
-                let c = [0, 1].map(|i| (coords[a][i] + coords[b][i]) / 2);
-                coords[node] = c;
-            }
-            _ => (),
-        }
-        for &next in &adj[node] {
-            degs[next] -= 1;
-            if degs[next] == 0 {
-                queue.push_back(next);
+            Rule::Between([a, b]) => {
+                let [a, b, c] = [a, b, node].map(|v| find(&mut asts, &mut ids, v));
+                solver.assert((&asts[a] + &asts[b]).eq(2 * &asts[c]));
             }
         }
     }
-    coords[ids["SHOVEL"]]
+    let x = find(&mut asts, &mut ids, "X");
+    let x = solver.check_and_get_model(&asts[x], true).unwrap();
+    x.as_i64().unwrap()
 }
 
-fn parse(s: &str) -> (Vec<Node>, Vec<i32>, Vec<Vec<usize>>, FxHashMap<&str, usize>) {
-    let mut ids = FxHashMap::default();
-    let mut degs = FxHashMap::default();
-    let mut nodes = FxHashMap::default();
-    let mut adj = FxHashMap::default();
-    for line in s.lines() {
+fn find<'a>(asts: &mut Vec<Int>, ids: &mut FxHashMap<&'a str, usize>, node: &'a str) -> usize {
+    if let Some(v) = ids.get(node) {
+        *v
+    } else {
+        ids.insert(node, asts.len());
+        asts.push(Int::fresh_const(node));
+        asts.len() - 1
+    }
+}
+
+fn dfs<'a>(
+    node: &'a str,
+    rules: &FxHashMap<&'a str, Rule<'a>>,
+    memo: &mut FxHashMap<&'a str, Coord>,
+) -> Coord {
+    if let Some(&v) = memo.get(node) {
+        return v;
+    }
+    let res = match rules[node] {
+        Rule::At(c) => c,
+        Rule::From([dx, dy], p) => {
+            let [x, y] = dfs(p, rules, memo);
+            [dx + x, y + dy]
+        }
+        Rule::Between([a, b]) => {
+            let [a, b] = [a, b].map(|v| dfs(v, rules, memo));
+            [0, 1].map(|i| (a[i] + b[i]) / 2)
+        }
+    };
+    memo.insert(node, res);
+    res
+}
+
+fn parse(s: &str) -> impl Iterator<Item = (&str, Rule<'_>)> {
+    fn f(s: &str) -> [i32; 2] {
+        let (a, b) = s.split_once(',').unwrap();
+        [a.parse().unwrap(), b.parse().unwrap()]
+    }
+
+    s.lines().map(|line| {
         let segs = line.trim().split_ascii_whitespace().collect_vec();
-        let _n = ids.len();
-        let id = *ids.entry(segs[0]).or_insert(_n);
-        let node = match segs.len() {
-            4 => {
-                let (a, b) = segs[3].split_once(',').unwrap();
-                degs.insert(id, 0);
-                Node::At(id, [a.parse().unwrap(), b.parse().unwrap()])
-            }
-            5 => {
-                let (a, b) = segs[2].split_once(',').unwrap();
-                let _n = ids.len();
-                let from = *ids.entry(segs[4]).or_insert(_n);
-                *degs.entry(id).or_insert(0) += 1;
-                adj.entry(from).or_insert(vec![]).push(id);
-                Node::From(id, [a.parse().unwrap(), b.parse().unwrap()], from)
-            }
-            6 => {
-                let _n = ids.len();
-                let from1 = *ids.entry(segs[3]).or_insert(_n);
-                adj.entry(from1).or_insert(vec![]).push(id);
-                let _n = ids.len();
-                let from2 = *ids.entry(segs[5]).or_insert(_n);
-                adj.entry(from2).or_insert(vec![]).push(id);
-                *degs.entry(id).or_insert(0) += 2;
-                Node::Between(id, [from1, from2])
-            }
+        let r = match segs.as_slice() {
+            [_, _, "at", c] => Rule::At(f(c)),
+            [_, _, d, "from", a] => Rule::From(f(*d), a),
+            [_, _, "between", a, _, b] => Rule::Between([a, b]),
             _ => unreachable!(),
         };
-        nodes.insert(id, node);
-    }
-    let n = ids.len();
-    let nodes = {
-        let mut v = vec![Node::Empty; n];
-        for (i, node) in nodes {
-            v[i] = node;
-        }
-        v
-    };
-    let degs = {
-        let mut v = vec![0; n];
-        for (i, f) in degs {
-            v[i] = f;
-        }
-        v
-    };
-    let adj = {
-        let mut v = vec![vec![]; n];
-        for (i, val) in adj {
-            v[i] = val;
-        }
-        v
-    };
-    (nodes, degs, adj, ids)
+        (segs[0], r)
+    })
 }
 
+type Coord = [i32; 2];
+
 #[derive(Debug, Clone, Copy)]
-enum Node {
-    At(usize, [i32; 2]),
-    From(usize, [i32; 2], usize),
-    Between(usize, [usize; 2]),
-    Empty,
+enum Rule<'a> {
+    At([i32; 2]),
+    From([i32; 2], &'a str),
+    Between([&'a str; 2]),
 }
 
 #[cfg(test)]
@@ -127,5 +117,7 @@ mod tests {
     fn it_works() {
         assert_eq!(p1(T), [10185, 13797]);
         assert_eq!(p1(I), [14770, 18422]);
+
+        assert_eq!(p2(I), [10783, 16349]);
     }
 }

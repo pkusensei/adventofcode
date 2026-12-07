@@ -6,3 +6,4 @@ edition = "2024"
 [dependencies]
 fxhash = { workspace = true }
 itertools = { workspace = true }
+z3 = { version = "0.25.0" }
