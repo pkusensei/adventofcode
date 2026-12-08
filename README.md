@@ -229,7 +229,7 @@ Tried to use `z3` too, but it seems broken on Windows, ironically as an MS proje
 - Or just use dfs/memo with any sequence.
 
 
-# Advent of Code 2024
+# Advent of Code 2026
 
 ### 1202
 
@@ -244,3 +244,7 @@ From BFS whole graph to BFS edges. And matrix stuff.
 Gave up and used z3, which is equally pita to use. The documentation is meager, API is elusive, and it had to link against system package (thanks apt).
 But at least this time z3 worked.
 Also removed my over-engineered topological sort for simpler dfs. And why is z3 so string heavy anyway?
+
+### 1208
+
+Saw this coming. Shamelessly adapted u/Outrageous72's code to not get drowned in off-by-1's.
