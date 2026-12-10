@@ -248,3 +248,11 @@ Also removed my over-engineered topological sort for simpler dfs. And why is z3 
 ### 1208
 
 Saw this coming. Shamelessly adapted u/Outrageous72's code to not get drowned in off-by-1's.
+
+### 1209
+
+What horrible soup of code.
+
+### 1210
+
+Day of path finding. BFS and A*.
